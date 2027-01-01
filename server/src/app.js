@@ -6,20 +6,50 @@ import { createAnalyzeRouter } from './routes/analyze.js';
 import { createBriefRouter } from './routes/brief.js';
 import { createBriefUpdateRouter } from './routes/briefUpdate.js';
 
+function isAllowedOrigin(origin, req) {
+  if (!origin) return true;
+  const normalized = origin.replace(/\/$/, '');
+
+  if (env.allowedOrigins.includes(normalized)) return true;
+
+  const requestHost = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+    .split(',')[0]
+    .trim();
+  if (
+    requestHost &&
+    (normalized === `https://${requestHost}` || normalized === `http://${requestHost}`)
+  ) {
+    return true;
+  }
+
+  if (process.env.VERCEL_URL && normalized === `https://${process.env.VERCEL_URL}`) {
+    return true;
+  }
+  if (
+    process.env.VERCEL_PROJECT_PRODUCTION_URL &&
+    normalized === `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
 export function createApp({ analyzeFn, generateBriefFn, updateBriefFn } = {}) {
   const app = express();
 
-  app.use(
+  app.use((req, res, next) =>
     cors({
-      origin: env.CLIENT_ORIGIN,
+      origin(origin, callback) {
+        return callback(null, isAllowedOrigin(origin, req));
+      },
       methods: ['GET', 'POST', 'OPTIONS'],
       allowedHeaders: ['Content-Type'],
-    }),
+    })(req, res, next),
   );
-
   app.use(express.json({ limit: '1mb' }));
 
-  // API routes
+  // API routes (mount /api/brief/update before /api/brief)
   app.use('/api/health', healthRouter);
   app.use('/api/analyze', createAnalyzeRouter(analyzeFn));
   app.use('/api/brief/update', createBriefUpdateRouter(updateBriefFn));

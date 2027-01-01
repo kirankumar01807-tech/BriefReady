@@ -216,6 +216,18 @@ cd ..\client
 npm run build
 ```
 
+### 5. Deploy to Vercel (Frontend + Serverless Express API)
+
+This repository includes [vercel.json](vercel.json), root [package.json](package.json), and [api/index.js](api/index.js) so Vercel serves both the static Vite frontend (`client/dist`) and all Express `/api/*` routes as a single same-origin deployment.
+
+1. In **Vercel → Project Settings → General**, keep **Root Directory** empty (repository root `.` — **do not** set it to `client`).
+2. In **Vercel → Project Settings → Environment Variables**, configure:
+   - `GEMINI_API_KEY` *(required — server-side only)*
+   - `GEMINI_MODEL` *(optional, defaults to `gemini-3.5-flash-lite`)*
+   - `GEMINI_TIMEOUT_MS` *(optional, defaults to `30000`)*
+   - Leave `VITE_API_BASE_URL` unset (frontend calls same-origin `/api/*`).
+3. Redeploy the project. All four API endpoints (`GET /api/health`, `POST /api/analyze`, `POST /api/brief`, `POST /api/brief/update`) are routed to `api/index.js`.
+
 ---
 
 ## API Endpoints
